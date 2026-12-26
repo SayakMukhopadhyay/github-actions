@@ -154,18 +154,18 @@ void test('check-version rejects noncanonical, multiline, escaping, and mismatch
   mkdirSync(repository);
   writeFileSync(join(repository, 'VERSION'), '1.2.3-rc.1\n');
 
-  assert.throws(
-    () => readCanonicalVersion(join(repository, 'VERSION'), 'application version'),
-    /canonical MAJOR\.MINOR\.PATCH/,
-  );
+  assert.throws(() => {
+    return readCanonicalVersion(join(repository, 'VERSION'), 'application version');
+  }, /canonical MAJOR\.MINOR\.PATCH/);
 
   writeFileSync(join(repository, 'VERSION'), '1.2.3\n\n');
 
-  assert.throws(() => readCanonicalVersion(join(repository, 'VERSION'), 'application version'), /exactly one line/);
-  assert.throws(
-    () => checkVersion({ workspace: repository, workingDirectory: '..', helm: false }),
-    /escapes the checkout/,
-  );
+  assert.throws(() => {
+    return readCanonicalVersion(join(repository, 'VERSION'), 'application version');
+  }, /exactly one line/);
+  assert.throws(() => {
+    return checkVersion({ workspace: repository, workingDirectory: '..', helm: false });
+  }, /escapes the checkout/);
 
   writeChart(repository);
   writeFileSync(
@@ -173,10 +173,9 @@ void test('check-version rejects noncanonical, multiline, escaping, and mismatch
     'apiVersion: v2\nname: fixture\nversion: 0.5.0\nappVersion: "release candidate 7"\n',
   );
 
-  assert.throws(
-    () => checkVersion({ workspace: repository, workingDirectory: '.', helm: true }),
-    /field version mismatch.*expected '0\.4\.0', got '0\.5\.0'/,
-  );
+  assert.throws(() => {
+    return checkVersion({ workspace: repository, workingDirectory: '.', helm: true });
+  }, /field version mismatch.*expected '0\.4\.0', got '0\.5\.0'/);
 });
 
 void test('check-version requires Chart.yaml.appVersion to exist as a scalar', () => {
@@ -187,10 +186,9 @@ void test('check-version requires Chart.yaml.appVersion to exist as a scalar', (
     'apiVersion: v2\nname: fixture\nversion: 0.4.0\nappVersion:\n  channel: stable\n',
   );
 
-  assert.throws(
-    () => checkVersion({ workspace: repository, workingDirectory: '.', helm: true }),
-    /could not read .*Chart\.yaml field appVersion/,
-  );
+  assert.throws(() => {
+    return checkVersion({ workspace: repository, workingDirectory: '.', helm: true });
+  }, /could not read .*Chart\.yaml field appVersion/);
 });
 
 void test('check-version rejects authority files that are symlinks', (context) => {
@@ -204,10 +202,9 @@ void test('check-version rejects authority files that are symlinks', (context) =
     return;
   }
 
-  assert.throws(
-    () => checkVersion({ workspace: repository, workingDirectory: '.', helm: false }),
-    /regular non-symlink file/,
-  );
+  assert.throws(() => {
+    return checkVersion({ workspace: repository, workingDirectory: '.', helm: false });
+  }, /regular non-symlink file/);
 });
 
 void test('version increments are canonical and do not lose integer precision', () => {
@@ -215,7 +212,9 @@ void test('version increments are canonical and do not lose integer precision', 
   assert.equal(incrementVersion('1.2.3', 'minor'), '1.3.0');
   assert.equal(incrementVersion('1.2.3', 'major'), '2.0.0');
   assert.equal(incrementVersion('9007199254740993.0.0', 'major'), '9007199254740994.0.0');
-  assert.throws(() => incrementVersion('1.2.3', 'prerelease'), /increment must be patch, minor, or major/);
+  assert.throws(() => {
+    return incrementVersion('1.2.3', 'prerelease');
+  }, /increment must be patch, minor, or major/);
 });
 
 void test('bump-version combined selection mutates all authorities while preserving Chart.yaml formatting', () => {
@@ -312,17 +311,15 @@ void test('bump-version does not write through a symlinked authority file', (con
     return;
   }
 
-  assert.throws(
-    () =>
-      mutateVersions({
-        workspace: repository,
-        workingDirectory: '.',
-        increment: 'patch',
-        helm: false,
-        go: true,
-      }),
-    /regular non-symlink file/,
-  );
+  assert.throws(() => {
+    return mutateVersions({
+      workspace: repository,
+      workingDirectory: '.',
+      increment: 'patch',
+      helm: false,
+      go: true,
+    });
+  }, /regular non-symlink file/);
   assert.equal(readFileSync(externalVersion, 'utf8'), '1.2.3\n');
 });
 
@@ -330,7 +327,9 @@ void test('is-file-changed parses ordinary, rename, and copy records', () => {
   const contents = Buffer.from('M\0VERSION\0R100\0old name.txt\0new name.txt\0C100\0source.txt\0copy.txt\0', 'utf8');
 
   assert.deepEqual(parseChangedPaths(contents), ['VERSION', 'old name.txt', 'new name.txt', 'source.txt', 'copy.txt']);
-  assert.throws(() => parseChangedPaths(Buffer.from('R100\0old.txt\0', 'utf8')), /truncated Git rename\/copy record/);
+  assert.throws(() => {
+    return parseChangedPaths(Buffer.from('R100\0old.txt\0', 'utf8'));
+  }, /truncated Git rename\/copy record/);
 });
 
 void test('is-file-changed uses JavaScript RegExp against every changed path', () => {
@@ -350,6 +349,10 @@ void test('is-file-changed uses JavaScript RegExp against every changed path', (
   assert.equal(matchChangedFiles('^deleted\\.txt$', changedFiles), true);
   assert.equal(matchChangedFiles('^charts/', changedFiles), false);
   assert.equal(matchChangedFiles('(?<=new )name', changedFiles), true);
-  assert.throws(() => matchChangedFiles('[', changedFiles), /invalid JavaScript regular expression/);
-  assert.throws(() => matchChangedFiles('', changedFiles), /pattern is required/);
+  assert.throws(() => {
+    return matchChangedFiles('[', changedFiles);
+  }, /invalid JavaScript regular expression/);
+  assert.throws(() => {
+    return matchChangedFiles('', changedFiles);
+  }, /pattern is required/);
 });

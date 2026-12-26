@@ -40141,7 +40141,9 @@ function isSafeLine(value, maximumLength) {
 function assertExactKeys(value, expected) {
 	const actual = Object.keys(value).sort();
 	const wanted = [...expected].sort();
-	if (actual.length !== wanted.length || actual.some((key, index) => key !== wanted[index])) throw new Error("object contains unexpected fields");
+	if (actual.length !== wanted.length || actual.some((key, index) => {
+		return key !== wanted[index];
+	})) throw new Error("object contains unexpected fields");
 }
 function validateGeneratedNotes(value) {
 	if (!isRecord$1(value)) failGeneratedNotesValidation("invalid-structure");
@@ -40152,7 +40154,9 @@ function validateGeneratedNotes(value) {
 	}
 	if (!isSafeLine(value.description, 1200)) failGeneratedNotesValidation("invalid-structure");
 	if (!Array.isArray(value.highlights) || value.highlights.length < 1 || value.highlights.length > 6) failGeneratedNotesValidation("invalid-structure");
-	if (!value.highlights.every((highlight) => isSafeLine(highlight, 240))) failGeneratedNotesValidation("invalid-structure");
+	if (!value.highlights.every((highlight) => {
+		return isSafeLine(highlight, 240);
+	})) failGeneratedNotesValidation("invalid-structure");
 	for (const line of [value.description, ...value.highlights]) for (const rule of generatedTextRules) if (rule.pattern.test(line)) failGeneratedNotesValidation(rule.issue);
 	return {
 		description: value.description,
@@ -40265,7 +40269,9 @@ function containsRefusal(output) {
 	return output.some((item) => {
 		if (!isRecord(item)) return false;
 		if (item.type === "refusal") return true;
-		return isUnknownArray(item.content) && item.content.some((part) => isRecord(part) && part.type === "refusal");
+		return isUnknownArray(item.content) && item.content.some((part) => {
+			return isRecord(part) && part.type === "refusal";
+		});
 	});
 }
 function extractOutputText(response) {
@@ -40322,7 +40328,9 @@ function extractGitHubOidcClaimDiagnostics(token) {
 	try {
 		if (Buffer.byteLength(token, "utf8") > MAX_JWT_BYTES) throw new Error("GitHub OIDC token is too large");
 		const parts = token.split(".");
-		if (parts.length !== 3 || parts.some((part) => !JWT_PART_PATTERN.test(part) || Buffer.from(part, "base64url").toString("base64url") !== part)) throw new Error("GitHub OIDC token is malformed");
+		if (parts.length !== 3 || parts.some((part) => {
+			return !JWT_PART_PATTERN.test(part) || Buffer.from(part, "base64url").toString("base64url") !== part;
+		})) throw new Error("GitHub OIDC token is malformed");
 		const encodedPayload = parts[1];
 		const payloadBytes = Buffer.from(encodedPayload, "base64url");
 		if (payloadBytes.toString("base64url") !== encodedPayload || payloadBytes.byteLength > MAX_JWT_BYTES) throw new Error("GitHub OIDC payload is malformed");
@@ -40388,7 +40396,9 @@ function createDiagnosticFetch(baseFetch, reportDiagnostic, setPendingFailure) {
 	};
 }
 async function generateNotes(context, identity, dependencies = {}) {
-	const getIDToken$1 = dependencies.getIDToken ?? ((audience) => getIDToken(audience));
+	const getIDToken$1 = dependencies.getIDToken ?? ((audience) => {
+		return getIDToken(audience);
+	});
 	const reportDiagnostic = dependencies.reportDiagnostic ?? defaultDiagnosticReporter;
 	let pendingFailure = {
 		category: "model-generation",
@@ -40399,7 +40409,9 @@ async function generateNotes(context, identity, dependencies = {}) {
 	});
 	const clientFactory = dependencies.clientFactory ?? ((options) => {
 		const client = new OpenAI(options);
-		return { responses: { create: (request) => client.responses.create(request) } };
+		return { responses: { create: (request) => {
+			return client.responses.create(request);
+		} } };
 	});
 	let client;
 	try {
@@ -40509,7 +40521,9 @@ async function generateNotes(context, identity, dependencies = {}) {
 }
 // actions/create-release/src/render.ts
 function markdownEscape(value) {
-	return value.replaceAll("\r", " ").replaceAll("\n", " ").replace(/[&@\\`*_[\]()#!<>|]/gu, (character) => character === "&" ? "&amp;" : character === "@" ? "&#64;" : `\\${character}`);
+	return value.replaceAll("\r", " ").replaceAll("\n", " ").replace(/[&@\\`*_[\]()#!<>|]/gu, (character) => {
+		return character === "&" ? "&amp;" : character === "@" ? "&#64;" : `\\${character}`;
+	});
 }
 function renderReleaseBody(notes, facts) {
 	const lines = [

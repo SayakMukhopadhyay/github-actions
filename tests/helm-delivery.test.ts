@@ -98,59 +98,51 @@ void test('helm-package-push rejects invalid authorities and paths', () => {
   const fixture = writeChart(repository);
 
   writeFileSync(join(fixture.chartDirectory, 'VERSION'), '0.4.0\n0.5.0\n');
-  assert.throws(
-    () =>
-      prepareHelmPackage({
-        workspace: repository,
-        workingDirectory: '.',
-        development: false,
-        sourceRevision: '',
-        runnerTemp: fixture.runnerTemp,
-      }),
-    /exactly one line/,
-  );
+  assert.throws(() => {
+    return prepareHelmPackage({
+      workspace: repository,
+      workingDirectory: '.',
+      development: false,
+      sourceRevision: '',
+      runnerTemp: fixture.runnerTemp,
+    });
+  }, /exactly one line/);
 
   writeFileSync(join(fixture.chartDirectory, 'VERSION'), '0.5.0\n');
-  assert.throws(
-    () =>
-      prepareHelmPackage({
-        workspace: repository,
-        workingDirectory: '.',
-        development: false,
-        sourceRevision: '',
-        runnerTemp: fixture.runnerTemp,
-      }),
-    /field version mismatch/,
-  );
+  assert.throws(() => {
+    return prepareHelmPackage({
+      workspace: repository,
+      workingDirectory: '.',
+      development: false,
+      sourceRevision: '',
+      runnerTemp: fixture.runnerTemp,
+    });
+  }, /field version mismatch/);
 
-  assert.throws(
-    () =>
-      prepareHelmPackage({
-        workspace: repository,
-        workingDirectory: '..',
-        development: false,
-        sourceRevision: '',
-        runnerTemp: fixture.runnerTemp,
-      }),
-    /escapes the checkout|chart directory does not exist/,
-  );
+  assert.throws(() => {
+    return prepareHelmPackage({
+      workspace: repository,
+      workingDirectory: '..',
+      development: false,
+      sourceRevision: '',
+      runnerTemp: fixture.runnerTemp,
+    });
+  }, /escapes the checkout|chart directory does not exist/);
 });
 
 void test('helm-package-push requires a full commit SHA only for development packages', () => {
   const repository = temporaryDirectory();
   const fixture = writeChart(repository);
 
-  assert.throws(
-    () =>
-      prepareHelmPackage({
-        workspace: repository,
-        workingDirectory: '.',
-        development: true,
-        sourceRevision: 'abcdef',
-        runnerTemp: fixture.runnerTemp,
-      }),
-    /full 40-character commit SHA/,
-  );
+  assert.throws(() => {
+    return prepareHelmPackage({
+      workspace: repository,
+      workingDirectory: '.',
+      development: true,
+      sourceRevision: 'abcdef',
+      runnerTemp: fixture.runnerTemp,
+    });
+  }, /full 40-character commit SHA/);
 });
 
 void test('Helm delivery TypeScript never invokes external commands', () => {

@@ -4,9 +4,9 @@ function markdownEscape(value: string): string {
   return value
     .replaceAll('\r', ' ')
     .replaceAll('\n', ' ')
-    .replace(/[&@\\`*_[\]()#!<>|]/gu, (character) =>
-      character === '&' ? '&amp;' : character === '@' ? '&#64;' : `\\${character}`,
-    );
+    .replace(/[&@\\`*_[\]()#!<>|]/gu, (character) => {
+      return character === '&' ? '&amp;' : character === '@' ? '&#64;' : `\\${character}`;
+    });
 }
 export function renderReleaseBody(notes: GeneratedNotes, facts: ReleaseFacts): string {
   const lines = [markdownEscape(notes.description), '', '## Highlights', ''];

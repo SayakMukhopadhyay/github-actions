@@ -41,7 +41,9 @@ async function readConsumerActions(root: string): Promise<ConsumerAction[]> {
   const entries = await readdir(root, { withFileTypes: true });
   const actions = await Promise.all(
     entries
-      .filter((entry) => entry.isDirectory())
+      .filter((entry) => {
+        return entry.isDirectory();
+      })
       .map(async (entry) => {
         const metadataPath = path.join(root, entry.name, 'action.yaml');
 
@@ -60,8 +62,12 @@ async function readConsumerActions(root: string): Promise<ConsumerAction[]> {
   );
 
   return actions
-    .filter((action): action is ConsumerAction => action !== undefined)
-    .sort((left, right) => left.directory.localeCompare(right.directory));
+    .filter((action): action is ConsumerAction => {
+      return action !== undefined;
+    })
+    .sort((left, right) => {
+      return left.directory.localeCompare(right.directory);
+    });
 }
 
 function isFileMissing(error: unknown): error is NodeJS.ErrnoException {
@@ -95,11 +101,17 @@ function inputSchema(actionName: string, inputName: string, input: ActionInput):
 function actionCondition(action: ConsumerAction): Record<string, unknown> {
   const inputs = action.metadata.inputs ?? {};
   const properties = Object.fromEntries(
-    Object.entries(inputs).map(([name, input]) => [name, inputSchema(action.directory, name, input)]),
+    Object.entries(inputs).map(([name, input]) => {
+      return [name, inputSchema(action.directory, name, input)];
+    }),
   );
   const callerRequired = Object.entries(inputs)
-    .filter(([, input]) => input.required === true && !hasOwn(input, 'default'))
-    .map(([name]) => name);
+    .filter(([, input]) => {
+      return input.required === true && !hasOwn(input, 'default');
+    })
+    .map(([name]) => {
+      return name;
+    });
   const withSchema: Record<string, unknown> = {
     type: 'object',
     properties,

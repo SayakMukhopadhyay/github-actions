@@ -16505,7 +16505,9 @@ function matchChangedFiles(pattern, changedFiles) {
 	} catch {
 		fail(`invalid JavaScript regular expression: ${pattern}`);
 	}
-	return parseChangedPaths(readFileSync(changedFiles)).some((path) => expression.test(path));
+	return parseChangedPaths(readFileSync(changedFiles)).some((path) => {
+		return expression.test(path);
+	});
 }
 function run() {
 	try {

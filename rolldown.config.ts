@@ -11,14 +11,16 @@ const bundles = [
 ] as const;
 
 export default defineConfig(
-  bundles.map(([input, file]) => ({
-    input,
-    platform: 'node' as const,
-    output: {
-      codeSplitting: false,
-      file,
-      format: 'esm' as const,
-      sourcemap: true,
-    },
-  })),
+  bundles.map(([input, file]) => {
+    return {
+      input,
+      platform: 'node' as const,
+      output: {
+        codeSplitting: false,
+        file,
+        format: 'esm' as const,
+        sourcemap: true,
+      },
+    };
+  }),
 );

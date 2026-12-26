@@ -120,7 +120,11 @@ async function exerciseRun(options: RunOptions = {}): Promise<RunResult> {
   const factsPath = join(sessionDirectory, 'facts.json');
   const bodyPath = join(sessionDirectory, 'body.md');
   const environmentNames = [...releaseInputNames.map(inputEnvironmentName), 'RUNNER_TEMP'];
-  const previousEnvironment = new Map(environmentNames.map((name) => [name, process.env[name]]));
+  const previousEnvironment = new Map(
+    environmentNames.map((name) => {
+      return [name, process.env[name]];
+    }),
+  );
   const previousExitCode = process.exitCode;
   const originalStderrWrite = process.stderr.write.bind(process.stderr);
 
@@ -202,8 +206,12 @@ async function exerciseRun(options: RunOptions = {}): Promise<RunResult> {
         }
         return Promise.resolve(options.oidcToken ?? githubOidcToken);
       },
-      fetch: () => Promise.resolve(new Response(null, { status: options.requestStatus ?? 200 })),
-      reportDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+      fetch: () => {
+        return Promise.resolve(new Response(null, { status: options.requestStatus ?? 200 }));
+      },
+      reportDiagnostic: (diagnostic) => {
+        return diagnostics.push(diagnostic);
+      },
     });
 
     return {

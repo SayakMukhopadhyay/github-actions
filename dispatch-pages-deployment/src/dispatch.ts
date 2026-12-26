@@ -64,7 +64,9 @@ async function discardResponseBody(response: Response): Promise<void> {
 }
 
 const defaultSleep: Sleep = async (milliseconds) => {
-  await new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+  await new Promise<void>((resolve) => {
+    return setTimeout(resolve, milliseconds);
+  });
 };
 
 export async function dispatchPagesDeployment(

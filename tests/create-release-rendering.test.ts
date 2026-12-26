@@ -90,7 +90,11 @@ async function exerciseRun(options: RunOptions = {}): Promise<RunResult> {
   const factsPath = join(sessionDirectory, 'facts.json');
   const bodyPath = join(sessionDirectory, 'body.md');
   const environmentNames = [...releaseInputNames.map(inputEnvironmentName), 'RUNNER_TEMP'];
-  const previousEnvironment = new Map(environmentNames.map((name) => [name, process.env[name]]));
+  const previousEnvironment = new Map(
+    environmentNames.map((name) => {
+      return [name, process.env[name]];
+    }),
+  );
   const previousExitCode = process.exitCode;
   const originalStderrWrite = process.stderr.write.bind(process.stderr);
 
@@ -222,27 +226,35 @@ void test('initial releases render the source link and an empty-range explanatio
 void test('release facts validation rejects injected links and malformed commit authorities', () => {
   assert.deepEqual(validateReleaseFacts(facts), facts);
 
-  assert.throws(() => validateReleaseFacts({ ...facts, repository: 'Owner/Project/extra' }));
-  assert.throws(() => validateReleaseFacts({ ...facts, previousTag: '' }));
+  assert.throws(() => {
+    return validateReleaseFacts({ ...facts, repository: 'Owner/Project/extra' });
+  });
+  assert.throws(() => {
+    return validateReleaseFacts({ ...facts, previousTag: '' });
+  });
 
-  assert.throws(() =>
-    validateReleaseFacts({
+  assert.throws(() => {
+    return validateReleaseFacts({
       ...facts,
       commits: [{ sha: 'not-a-sha', subject: 'Untrusted' }],
-    }),
-  );
+    });
+  });
 
-  assert.throws(() => validateReleaseFacts({ ...facts, unexpected: true }));
+  assert.throws(() => {
+    return validateReleaseFacts({ ...facts, unexpected: true });
+  });
 
-  assert.throws(() =>
-    validateReleaseFacts({
+  assert.throws(() => {
+    return validateReleaseFacts({
       ...facts,
-      commits: Array.from({ length: 49 }, (_, index) => ({
-        sha: index.toString(16).padStart(40, '0'),
-        subject: 'Bounded commit',
-      })),
-    }),
-  );
+      commits: Array.from({ length: 49 }, (_, index) => {
+        return {
+          sha: index.toString(16).padStart(40, '0'),
+          subject: 'Bounded commit',
+        };
+      }),
+    });
+  });
 });
 
 void test('maximum accepted release facts always render within the publisher body limit', () => {
@@ -255,15 +267,19 @@ void test('maximum accepted release facts always render within the publisher bod
     targetCommit: 'b'.repeat(64),
     previousTag: '🚀'.repeat(255),
     previousObject: 'c'.repeat(64),
-    commits: Array.from({ length: 48 }, (_, index) => ({
-      sha: index.toString(16).padStart(64, '0'),
-      subject: '&'.repeat(240),
-    })),
+    commits: Array.from({ length: 48 }, (_, index) => {
+      return {
+        sha: index.toString(16).padStart(64, '0'),
+        subject: '&'.repeat(240),
+      };
+    }),
     omittedCommitCount: Number.MAX_SAFE_INTEGER,
   });
   const maximumNotes = validateGeneratedNotes({
     description: '&'.repeat(1_200),
-    highlights: Array.from({ length: 6 }, () => '&'.repeat(240)),
+    highlights: Array.from({ length: 6 }, () => {
+      return '&'.repeat(240);
+    }),
   });
 
   const body = renderReleaseBody(maximumNotes, maximumFacts);

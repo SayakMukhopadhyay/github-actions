@@ -140,7 +140,12 @@ function assertExactKeys(value: Record<string, unknown>, expected: string[]): vo
   const actual = Object.keys(value).sort();
   const wanted = [...expected].sort();
 
-  if (actual.length !== wanted.length || actual.some((key, index) => key !== wanted[index])) {
+  if (
+    actual.length !== wanted.length ||
+    actual.some((key, index) => {
+      return key !== wanted[index];
+    })
+  ) {
     throw new Error('object contains unexpected fields');
   }
 }
@@ -164,7 +169,11 @@ export function validateGeneratedNotes(value: unknown): GeneratedNotes {
     failGeneratedNotesValidation('invalid-structure');
   }
 
-  if (!value.highlights.every((highlight) => isSafeLine(highlight, 240))) {
+  if (
+    !value.highlights.every((highlight) => {
+      return isSafeLine(highlight, 240);
+    })
+  ) {
     failGeneratedNotesValidation('invalid-structure');
   }
 

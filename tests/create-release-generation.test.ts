@@ -107,7 +107,11 @@ async function exerciseRun(options: RunOptions = {}): Promise<RunResult> {
   const factsPath = join(sessionDirectory, 'facts.json');
   const bodyPath = join(sessionDirectory, 'body.md');
   const environmentNames = [...releaseInputNames.map(inputEnvironmentName), 'RUNNER_TEMP'];
-  const previousEnvironment = new Map(environmentNames.map((name) => [name, process.env[name]]));
+  const previousEnvironment = new Map(
+    environmentNames.map((name) => {
+      return [name, process.env[name]];
+    }),
+  );
   const previousExitCode = process.exitCode;
   const originalStderrWrite = process.stderr.write.bind(process.stderr);
 
@@ -291,13 +295,14 @@ void test('the OpenAI request is fixed, stateless, tool-free, bounded, and schem
 
 void test('the real OpenAI client reports and classifies workload identity exchange failures safely', async () => {
   const diagnostics: DiagnosticEvent[] = [];
-  const fetch: typeof globalThis.fetch = () =>
-    Promise.resolve(
+  const fetch: typeof globalThis.fetch = () => {
+    return Promise.resolve(
       new Response('{"error":"untrusted-token-exchange-detail"}', {
         status: 403,
         headers: { 'content-type': 'application/json' },
       }),
     );
+  };
 
   await assert.rejects(
     generateNotes(
@@ -309,8 +314,12 @@ void test('the real OpenAI client reports and classifies workload identity excha
       },
       {
         fetch,
-        getIDToken: () => Promise.resolve(githubOidcToken),
-        reportDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+        getIDToken: () => {
+          return Promise.resolve(githubOidcToken);
+        },
+        reportDiagnostic: (diagnostic) => {
+          return diagnostics.push(diagnostic);
+        },
       },
     ),
     (error) => {
@@ -371,8 +380,12 @@ void test('the real OpenAI client distinguishes Responses API failures after a s
       },
       {
         fetch,
-        getIDToken: () => Promise.resolve(githubOidcToken),
-        reportDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+        getIDToken: () => {
+          return Promise.resolve(githubOidcToken);
+        },
+        reportDiagnostic: (diagnostic) => {
+          return diagnostics.push(diagnostic);
+        },
       },
     ),
     (error) => {
@@ -516,8 +529,18 @@ void test('response validation failures use granular secret-safe reason codes', 
             serviceAccountId: 'sa-456',
           },
           {
-            clientFactory: () => ({ responses: { create: () => Promise.resolve(failureCase.response) } }),
-            reportDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+            clientFactory: () => {
+              return {
+                responses: {
+                  create: () => {
+                    return Promise.resolve(failureCase.response);
+                  },
+                },
+              };
+            },
+            reportDiagnostic: (diagnostic) => {
+              return diagnostics.push(diagnostic);
+            },
           },
         ),
         (error) => {
@@ -556,20 +579,20 @@ void test('local validation allows ordinary technical prose without guessing at 
 });
 
 void test('local validation requires exact fields and printable lines', () => {
-  assert.throws(() =>
-    validateGeneratedNotes({
+  assert.throws(() => {
+    return validateGeneratedNotes({
       description: 'A concise release description',
       highlights: ['Improves predictable behavior'],
       tag: 'v1.0.0',
-    }),
-  );
+    });
+  });
 
-  assert.throws(() =>
-    validateGeneratedNotes({
+  assert.throws(() => {
+    return validateGeneratedNotes({
       description: 'A line\nbreak',
       highlights: ['Improves predictable behavior'],
-    }),
-  );
+    });
+  });
 });
 
 void test('local validation categorizes recognizable disallowed constructs', () => {
@@ -593,8 +616,12 @@ void test('local validation categorizes recognizable disallowed constructs', () 
 
   for (const [issue, description] of cases) {
     assert.throws(
-      () => validateGeneratedNotes({ description, highlights: ['Safe highlight'] }),
-      (error) => error instanceof GeneratedNotesValidationError && error.issue === issue,
+      () => {
+        return validateGeneratedNotes({ description, highlights: ['Safe highlight'] });
+      },
+      (error) => {
+        return error instanceof GeneratedNotesValidationError && error.issue === issue;
+      },
       description,
     );
   }

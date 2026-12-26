@@ -24,9 +24,15 @@ void test('is-file-changed metadata exposes and wires paired explicit refs', asy
   assert.equal(metadata.inputs?.['head-ref']?.required, false);
 
   const steps = metadata.runs?.steps ?? [];
-  const validation = steps.find((step) => step.env?.ACTION_PATH !== undefined);
-  const checkout = steps.find((step) => step.uses?.startsWith('actions/checkout@'));
-  const collection = steps.find((step) => step.env?.ACTION_PATH !== undefined && step !== validation);
+  const validation = steps.find((step) => {
+    return step.env?.ACTION_PATH !== undefined;
+  });
+  const checkout = steps.find((step) => {
+    return step.uses?.startsWith('actions/checkout@');
+  });
+  const collection = steps.find((step) => {
+    return step.env?.ACTION_PATH !== undefined && step !== validation;
+  });
 
   assert.equal(validation?.env?.BASE_REF, '${{ inputs.base-ref }}');
   assert.equal(validation?.env?.HEAD_REF, '${{ inputs.head-ref }}');

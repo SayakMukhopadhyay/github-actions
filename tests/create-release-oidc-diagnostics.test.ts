@@ -71,7 +71,9 @@ void test('malformed JWTs, payloads, and allowlisted claim types fail closed', (
 
   for (const token of malformedTokens) {
     assert.throws(
-      () => extractGitHubOidcClaimDiagnostics(token),
+      () => {
+        return extractGitHubOidcClaimDiagnostics(token);
+      },
       (error) => {
         assert.ok(error instanceof SafeActionFailure);
         assert.deepEqual(error.diagnostic, {

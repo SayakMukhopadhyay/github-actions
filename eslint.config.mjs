@@ -15,7 +15,6 @@ export default tseslint.config(
       eslintConfigPrettier,
     ],
     rules: {
-      curly: ['error', 'all'],
       'no-restricted-imports': [
         'error',
         {
@@ -37,6 +36,12 @@ export default tseslint.config(
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
+    },
+  },
+  {
+    rules: {
+      curly: ['error', 'all'],
+      'arrow-body-style': ['error', 'always'],
     },
   },
 );

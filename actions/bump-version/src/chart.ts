@@ -60,7 +60,9 @@ export function patchChartScalars(
 
   let updated = source;
 
-  for (const patch of patches.sort((left, right) => right.start - left.start)) {
+  for (const patch of patches.sort((left, right) => {
+    return right.start - left.start;
+  })) {
     updated = `${updated.slice(0, patch.start)}${patch.replacement}${updated.slice(patch.end)}`;
   }
 

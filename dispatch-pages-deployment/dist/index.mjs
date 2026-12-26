@@ -16575,7 +16575,9 @@ async function discardResponseBody(response) {
 	} catch {}
 }
 const defaultSleep = async (milliseconds) => {
-	await new Promise((resolve) => setTimeout(resolve, milliseconds));
+	await new Promise((resolve) => {
+		return setTimeout(resolve, milliseconds);
+	});
 };
 async function dispatchPagesDeployment(inputs, context, dependencies = {}) {
 	if (inputs.token.trim() === "") fail("github-token is required");

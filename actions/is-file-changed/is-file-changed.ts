@@ -56,7 +56,9 @@ export function matchChangedFiles(pattern: string, changedFiles: string): boolea
     fail(`invalid JavaScript regular expression: ${pattern}`);
   }
 
-  return parseChangedPaths(readFileSync(changedFiles)).some((path) => expression.test(path));
+  return parseChangedPaths(readFileSync(changedFiles)).some((path) => {
+    return expression.test(path);
+  });
 }
 
 export function run(): void {

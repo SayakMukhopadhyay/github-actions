@@ -27,7 +27,9 @@ function workflowFor(uses: string, withInputs: Record<string, string> = {}): obj
 
 async function consumerActionNames(): Promise<string[]> {
   const entries = await readdir(root, { withFileTypes: true });
-  const candidates = entries.filter((entry) => entry.isDirectory());
+  const candidates = entries.filter((entry) => {
+    return entry.isDirectory();
+  });
   const actionNames = await Promise.all(
     candidates.map(async (entry) => {
       try {
@@ -43,8 +45,12 @@ async function consumerActionNames(): Promise<string[]> {
   );
 
   return actionNames
-    .filter((actionName): actionName is string => actionName !== undefined)
-    .sort((left, right) => left.localeCompare(right));
+    .filter((actionName): actionName is string => {
+      return actionName !== undefined;
+    })
+    .sort((left, right) => {
+      return left.localeCompare(right);
+    });
 }
 
 void before(async () => {
@@ -143,11 +149,15 @@ void test('accepts valid inputs for each documented consumer action', async () =
       },
     ],
   ];
-  const fixtureActionNames = validActions.map(([action]) => action);
+  const fixtureActionNames = validActions.map(([action]) => {
+    return action;
+  });
 
   assert.equal(new Set(fixtureActionNames).size, fixtureActionNames.length, 'consumer action fixtures must be unique');
   assert.deepEqual(
-    fixtureActionNames.toSorted((left, right) => left.localeCompare(right)),
+    fixtureActionNames.toSorted((left, right) => {
+      return left.localeCompare(right);
+    }),
     await consumerActionNames(),
     'consumer action fixtures must exactly cover every root-level action',
   );

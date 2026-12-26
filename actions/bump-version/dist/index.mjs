@@ -23181,7 +23181,9 @@ function patchChartScalars(file, authorityRoot, replacements) {
 		});
 	}
 	let updated = source;
-	for (const patch of patches.sort((left, right) => right.start - left.start)) updated = `${updated.slice(0, patch.start)}${patch.replacement}${updated.slice(patch.end)}`;
+	for (const patch of patches.sort((left, right) => {
+		return right.start - left.start;
+	})) updated = `${updated.slice(0, patch.start)}${patch.replacement}${updated.slice(patch.end)}`;
 	const verified = (0, import_dist.parseDocument)(updated, { uniqueKeys: true });
 	if (verified.errors.length > 0) fail$1(`could not update ${file}`);
 	for (const [field, value] of replacements) if (chartScalar(verified, file, field) !== value) fail$1(`could not update ${file} field ${field}`);

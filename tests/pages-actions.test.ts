@@ -137,7 +137,14 @@ void test('dispatch retries transient responses and honors retry-after without l
   await dispatchPagesDeployment(
     { token: 'secret-token', targetRepository: 'owner/publisher', artifactName: 'site' },
     context,
-    { request, sleep: (delay) => Promise.resolve(delays.push(delay)).then(() => undefined) },
+    {
+      request,
+      sleep: (delay) => {
+        return Promise.resolve(delays.push(delay)).then(() => {
+          return undefined;
+        });
+      },
+    },
   );
 
   assert.equal(attempts, 2);
@@ -158,20 +165,26 @@ void test('dispatch retries a GitHub secondary-rate-limit response with retry-af
   await dispatchPagesDeployment(
     { token: 'secret-token', targetRepository: 'owner/publisher', artifactName: 'site' },
     context,
-    { request, sleep: () => Promise.resolve() },
+    {
+      request,
+      sleep: () => {
+        return Promise.resolve();
+      },
+    },
   );
 
   assert.equal(attempts, 2);
 });
 
 void test('dispatch failures report only safe status and request diagnostics', async () => {
-  const request: Request = () =>
-    Promise.resolve(
+  const request: Request = () => {
+    return Promise.resolve(
       new Response('secret-token from response', {
         status: 403,
         headers: { 'x-github-request-id': 'SAFE-REQUEST-ID' },
       }),
     );
+  };
 
   await assert.rejects(
     dispatchPagesDeployment(
@@ -189,7 +202,9 @@ void test('dispatch failures report only safe status and request diagnostics', a
 });
 
 void test('dispatch rejects malformed public inputs and derived context', async () => {
-  const unusedRequest: Request = () => Promise.reject(new Error('request must not run'));
+  const unusedRequest: Request = () => {
+    return Promise.reject(new Error('request must not run'));
+  };
 
   await assert.rejects(
     dispatchPagesDeployment(

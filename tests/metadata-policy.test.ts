@@ -60,7 +60,9 @@ function readAction(name: string): ActionMetadata {
 
 function consumerActionNames(): string[] {
   return readdirSync(root, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
+    .filter((entry) => {
+      return entry.isDirectory();
+    })
     .filter((entry) => {
       try {
         return readFileSync(path.join(root, entry.name, 'action.yaml')).length > 0;
@@ -71,8 +73,12 @@ function consumerActionNames(): string[] {
         throw error;
       }
     })
-    .map((entry) => entry.name)
-    .sort((left, right) => left.localeCompare(right));
+    .map((entry) => {
+      return entry.name;
+    })
+    .sort((left, right) => {
+      return left.localeCompare(right);
+    });
 }
 
 void test('consumer action metadata is complete and uses safe runtime boundaries', () => {
@@ -132,7 +138,9 @@ void test('consumer action metadata is complete and uses safe runtime boundaries
 
 void test('image build metadata derives publication annotations from an identical local build', () => {
   const metadata = readAction('image-build-push');
-  const prepare = (metadata.runs?.steps ?? []).find((step) => step.id === 'prepare');
+  const prepare = (metadata.runs?.steps ?? []).find((step) => {
+    return step.id === 'prepare';
+  });
 
   for (const input of ['build-contexts', 'build-args', 'cache-from', 'cache-to']) {
     assert.equal(metadata.inputs?.[input]?.required, false, `${input} is optional`);
@@ -140,9 +148,9 @@ void test('image build metadata derives publication annotations from an identica
   }
   assert.equal('annotations' in (metadata.inputs ?? {}), false);
 
-  const buildSteps = (metadata.runs?.steps ?? []).filter(
-    (step) => typeof step.uses === 'string' && step.uses.startsWith('docker/build-push-action@'),
-  );
+  const buildSteps = (metadata.runs?.steps ?? []).filter((step) => {
+    return typeof step.uses === 'string' && step.uses.startsWith('docker/build-push-action@');
+  });
   assert.equal(buildSteps.length, 3);
   const sharedBuildInputs = [
     'builder',
@@ -156,7 +164,9 @@ void test('image build metadata derives publication annotations from an identica
   ];
   for (const input of sharedBuildInputs) {
     assert.deepEqual(
-      buildSteps.map((step) => step.with?.[input]),
+      buildSteps.map((step) => {
+        return step.with?.[input];
+      }),
       Array(3).fill(buildSteps[0]?.with?.[input]),
       `${input} is identical across every build pass`,
     );
@@ -192,20 +202,34 @@ void test('image build metadata derives publication annotations from an identica
   assert.deepEqual(Object.keys(metadata.outputs ?? {}).sort(), ['image-digest', 'image-reference']);
 
   const steps = metadata.runs?.steps ?? [];
-  const probe = steps.find((step) => step.id === 'probe');
+  const probe = steps.find((step) => {
+    return step.id === 'probe';
+  });
   assert.equal(probe?.if, "inputs.push == 'true'");
   assert.equal(probe?.env?.IMAGE_REFERENCE, '${{ steps.prepare.outputs.image-reference }}');
   assert.match(String(probe?.run), /probe-image\.ps1/u);
-  const buildxIndex = steps.findIndex((step) => String(step.uses).startsWith('docker/setup-buildx-action@'));
+  const buildxIndex = steps.findIndex((step) => {
+    return String(step.uses).startsWith('docker/setup-buildx-action@');
+  });
   const buildx = steps[buildxIndex];
-  assert.ok(steps.findIndex((step) => step.id === 'probe') < buildxIndex);
+  assert.ok(
+    steps.findIndex((step) => {
+      return step.id === 'probe';
+    }) < buildxIndex,
+  );
   assert.equal(buildx?.if, "inputs.push != 'true' || steps.probe.outputs.exists != 'true'");
 
-  const inspect = (metadata.runs?.steps ?? []).find((step) => step.id === 'inspect');
+  const inspect = (metadata.runs?.steps ?? []).find((step) => {
+    return step.id === 'inspect';
+  });
   assert.match(String(inspect?.run), /inspect-image\.ps1/u);
-  const verify = (metadata.runs?.steps ?? []).find((step) => step.name === 'Verify published image metadata');
+  const verify = (metadata.runs?.steps ?? []).find((step) => {
+    return step.name === 'Verify published image metadata';
+  });
   assert.match(String(verify?.run), /verify-image\.ps1/u);
-  const cleanup = (metadata.runs?.steps ?? []).find((step) => step.name === 'Remove local metadata inspection image');
+  const cleanup = (metadata.runs?.steps ?? []).find((step) => {
+    return step.name === 'Remove local metadata inspection image';
+  });
   assert.match(String(cleanup?.if), /always\(\)/u);
   assert.match(String(cleanup?.run), /cleanup-image\.ps1/u);
 });
@@ -223,8 +247,12 @@ void test('bump-version requires an explicit increment at every action boundary'
   assert.doesNotMatch(implementation, /increment:\s*core\.getInput\('increment'\)\s*\|\|/u);
 
   const steps = publicMetadata.runs?.steps ?? [];
-  const checkout = steps.find((step) => step.name === 'Checkout current branch');
-  const publish = steps.find((step) => step.name === 'Publish verified version commit');
+  const checkout = steps.find((step) => {
+    return step.name === 'Checkout current branch';
+  });
+  const publish = steps.find((step) => {
+    return step.name === 'Publish verified version commit';
+  });
   assert.equal(checkout?.with?.['persist-credentials'], false);
   assert.equal(publish?.env?.INPUT_TOKEN, '${{ inputs.token }}');
   assert.equal(publish?.env?.TARGET_REPOSITORY, '${{ github.repository }}');
@@ -234,9 +262,15 @@ void test('create-release requires and isolates an explicit latest policy', () =
   const metadata = readAction('create-release');
   const latestInput = metadata.inputs?.['make-latest'];
   const steps = metadata.runs?.steps ?? [];
-  const preflight = steps.find((step) => step.id === 'preflight');
-  const publish = steps.find((step) => step.id === 'publish');
-  const generator = steps.find((step) => step.name === 'Generate and render release notes');
+  const preflight = steps.find((step) => {
+    return step.id === 'preflight';
+  });
+  const publish = steps.find((step) => {
+    return step.id === 'publish';
+  });
+  const generator = steps.find((step) => {
+    return step.name === 'Generate and render release notes';
+  });
 
   assert.equal(latestInput?.required, true);
   assert.equal('default' in (latestInput ?? {}), false);
@@ -267,28 +301,40 @@ void test('image inspection metadata is exact-reference and read-only', () => {
   assert.equal(metadata.outputs?.['image-digest']?.value, '${{ steps.inspect.outputs.image-digest }}');
 
   const steps = metadata.runs?.steps ?? [];
-  const prepare = steps.find((step) => step.id === 'prepare');
+  const prepare = steps.find((step) => {
+    return step.id === 'prepare';
+  });
   assert.equal(prepare?.env?.INPUT_TAG, '${{ inputs.tag }}');
   assert.equal('INPUT_VERSION' in (prepare?.env ?? {}), false);
   assert.equal(
-    steps.some((step) => String(step.uses).startsWith('docker/build-push-action@')),
+    steps.some((step) => {
+      return String(step.uses).startsWith('docker/build-push-action@');
+    }),
     false,
   );
   assert.equal(
-    steps.some((step) => /build|push|promote|tag/u.test(String(step.run))),
+    steps.some((step) => {
+      return /build|push|promote|tag/u.test(String(step.run));
+    }),
     false,
   );
 
-  const buildx = steps.filter((step) => String(step.uses).startsWith('docker/setup-buildx-action@'));
+  const buildx = steps.filter((step) => {
+    return String(step.uses).startsWith('docker/setup-buildx-action@');
+  });
   assert.equal(buildx.length, 1);
 
-  const login = steps.find((step) => String(step.uses).startsWith('docker/login-action@'));
+  const login = steps.find((step) => {
+    return String(step.uses).startsWith('docker/login-action@');
+  });
   assert.equal(login?.if, "inputs.username != '' || inputs.password != ''");
   assert.equal(login?.with?.registry, '${{ inputs.registry }}');
   assert.equal(login?.with?.username, '${{ inputs.username }}');
   assert.equal(login?.with?.password, '${{ inputs.password }}');
 
-  const inspect = steps.find((step) => step.id === 'inspect');
+  const inspect = steps.find((step) => {
+    return step.id === 'inspect';
+  });
   assert.equal(inspect?.env?.IMAGE_REFERENCE, '${{ steps.prepare.outputs.image-reference }}');
   assert.match(String(inspect?.run), /inspect-image\.ps1/u);
 });
@@ -298,7 +344,9 @@ void test('Helm package metadata keeps development source authority private', ()
 
   assert.equal('source-revision' in (metadata.inputs ?? {}), false);
 
-  const preparation = (metadata.runs?.steps ?? []).find((step) => step.id === 'prepare');
+  const preparation = (metadata.runs?.steps ?? []).find((step) => {
+    return step.id === 'prepare';
+  });
   assert.equal(preparation?.uses, '$/actions/helm-package-push');
   assert.equal(preparation?.with?.['source-revision'], '${{ github.sha }}');
 
@@ -324,14 +372,20 @@ void test('image promotion metadata performs one direct digest-to-tag operation'
   const steps = metadata.runs?.steps ?? [];
 
   assert.equal(
-    steps.some((step) => String(step.uses).startsWith('docker/build-push-action@')),
+    steps.some((step) => {
+      return String(step.uses).startsWith('docker/build-push-action@');
+    }),
     false,
   );
   assert.equal(
-    steps.some((step) => String(step.uses).startsWith('actions/checkout@')),
+    steps.some((step) => {
+      return String(step.uses).startsWith('actions/checkout@');
+    }),
     false,
   );
-  const command = steps.find((step) => step.name === 'Create target image tag')?.run;
+  const command = steps.find((step) => {
+    return step.name === 'Create target image tag';
+  })?.run;
 
   assert.match(String(command), /promote\.ps1/u);
 
@@ -347,8 +401,12 @@ void test('image promotion metadata performs one direct digest-to-tag operation'
 void test('registry credential policy is wired before every registry login', () => {
   const build = readAction('image-build-push');
   const buildSteps = build.runs?.steps ?? [];
-  const buildPrepare = buildSteps.find((step) => step.id === 'prepare');
-  const buildLoginIndex = buildSteps.findIndex((step) => String(step.uses).startsWith('docker/login-action@'));
+  const buildPrepare = buildSteps.find((step) => {
+    return step.id === 'prepare';
+  });
+  const buildLoginIndex = buildSteps.findIndex((step) => {
+    return String(step.uses).startsWith('docker/login-action@');
+  });
   assert.equal(buildPrepare?.env?.INPUT_PUSH, '${{ inputs.push }}');
   assert.equal(buildPrepare?.env?.INPUT_USERNAME, '${{ inputs.username }}');
   assert.equal(buildPrepare?.env?.INPUT_PASSWORD, '${{ inputs.password }}');
@@ -357,19 +415,27 @@ void test('registry credential policy is wired before every registry login', () 
   const inspection = readAction('image-inspect');
   const inspectionSteps = inspection.runs?.steps ?? [];
   assert.ok(
-    inspectionSteps.findIndex((step) => step.id === 'prepare') <
-      inspectionSteps.findIndex((step) => String(step.uses).startsWith('docker/login-action@')),
+    inspectionSteps.findIndex((step) => {
+      return step.id === 'prepare';
+    }) <
+      inspectionSteps.findIndex((step) => {
+        return String(step.uses).startsWith('docker/login-action@');
+      }),
   );
 
   const promotion = readAction('image-promote');
   const promotionSteps = promotion.runs?.steps ?? [];
-  const promotionPrepare = promotionSteps.find((step) => step.id === 'prepare');
+  const promotionPrepare = promotionSteps.find((step) => {
+    return step.id === 'prepare';
+  });
   const promotionModule = readFileSync(path.join(root, 'image-promote', 'ImagePromotion.psm1'), 'utf8');
   assert.equal(promotionPrepare?.env?.INPUT_USERNAME, '${{ inputs.username }}');
   assert.equal(promotionPrepare?.env?.INPUT_PASSWORD, '${{ inputs.password }}');
   assert.ok(
     promotionSteps.indexOf(promotionPrepare) <
-      promotionSteps.findIndex((step) => String(step.uses).startsWith('docker/login-action@')),
+      promotionSteps.findIndex((step) => {
+        return String(step.uses).startsWith('docker/login-action@');
+      }),
   );
 
   for (const [actionName, requirement] of [
@@ -378,8 +444,12 @@ void test('registry credential policy is wired before every registry login', () 
   ] as const) {
     const metadata = readAction(actionName);
     const steps = metadata.runs?.steps ?? [];
-    const validationIndex = steps.findIndex((step) => step.name === 'Validate registry credentials');
-    const loginIndex = steps.findIndex((step) => step.name === 'Log in to OCI registry');
+    const validationIndex = steps.findIndex((step) => {
+      return step.name === 'Validate registry credentials';
+    });
+    const loginIndex = steps.findIndex((step) => {
+      return step.name === 'Log in to OCI registry';
+    });
     const validation = steps[validationIndex];
 
     assert.notEqual(validationIndex, -1, `${actionName} credential validation step`);
@@ -592,20 +662,24 @@ void test('checkout-dependencies supports explicit Go and npm selection with one
   assert.equal(metadata.inputs?.['node-working-directory']?.default, '');
 
   const steps = metadata.runs?.steps ?? [];
-  const checkoutSteps = steps.filter(
-    (step) => typeof step.uses === 'string' && step.uses.startsWith('actions/checkout@'),
-  );
+  const checkoutSteps = steps.filter((step) => {
+    return typeof step.uses === 'string' && step.uses.startsWith('actions/checkout@');
+  });
 
   assert.equal(checkoutSteps.length, 1);
   assert.equal(checkoutSteps[0]?.with?.['persist-credentials'], false);
 
-  const setupNode = steps.find((step) => typeof step.uses === 'string' && step.uses.startsWith('actions/setup-node@'));
+  const setupNode = steps.find((step) => {
+    return typeof step.uses === 'string' && step.uses.startsWith('actions/setup-node@');
+  });
 
   assert.equal(setupNode?.with?.cache, 'npm');
   assert.match(String(setupNode?.with?.['cache-dependency-path']), /package-lock\.json/u);
   assert.equal('cache-dependency-path' in (metadata.inputs ?? {}), false);
 
-  const npmInstall = steps.find((step) => step.run === 'npm ci');
+  const npmInstall = steps.find((step) => {
+    return step.run === 'npm ci';
+  });
 
   assert.notEqual(npmInstall, undefined);
   assert.match(String(npmInstall?.['working-directory']), /node-working-directory/u);
@@ -629,7 +703,9 @@ void test('Pages deployment metadata keeps dispatch and publication contracts na
   const steps = deploy.runs?.steps ?? [];
 
   assert.deepEqual(
-    steps.map((step) => step.uses),
+    steps.map((step) => {
+      return step.uses;
+    }),
     [
       'actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131',
       '$/validate-static-site',
@@ -685,16 +761,18 @@ void test('release-tags fixes the target and keeps Git credentials ephemeral', (
   assert.equal(metadata.outputs?.['tags-match']?.value, '${{ steps.tags.outputs.tags-match }}');
   assert.match(String(metadata.outputs?.['tags-match']?.description), /verify or ensure mode/u);
 
-  const checkoutSteps = (metadata.runs?.steps ?? []).filter(
-    (step) => typeof step.uses === 'string' && step.uses.startsWith('actions/checkout@'),
-  );
+  const checkoutSteps = (metadata.runs?.steps ?? []).filter((step) => {
+    return typeof step.uses === 'string' && step.uses.startsWith('actions/checkout@');
+  });
 
   assert.equal(checkoutSteps.length, 1);
   assert.equal(checkoutSteps[0]?.with?.ref, '${{ github.sha }}');
   assert.equal(checkoutSteps[0]?.with?.['fetch-tags'], false);
   assert.equal(checkoutSteps[0]?.with?.['persist-credentials'], false);
 
-  const transactionSteps = (metadata.runs?.steps ?? []).filter((step) => step.id === 'tags');
+  const transactionSteps = (metadata.runs?.steps ?? []).filter((step) => {
+    return step.id === 'tags';
+  });
 
   assert.equal(transactionSteps.length, 1);
   assert.equal(transactionSteps[0]?.env?.INPUT_TOKEN, '${{ inputs.token }}');
@@ -710,7 +788,9 @@ void test('release-tags fixes the target and keeps Git credentials ephemeral', (
 void test('CI exercises one image tag and multiline build inputs through the consumer action', () => {
   const workflow = readYaml<WorkflowMetadata>(path.join(root, '.github', 'workflows', 'ci.yaml'));
   const steps = workflow.jobs?.['action-level']?.steps ?? [];
-  const fixtures = steps.filter((step) => step.uses === '$/image-build-push');
+  const fixtures = steps.filter((step) => {
+    return step.uses === '$/image-build-push';
+  });
 
   assert.equal(fixtures.length, 1);
   assert.equal(

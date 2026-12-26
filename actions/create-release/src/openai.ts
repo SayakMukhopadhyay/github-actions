@@ -72,7 +72,12 @@ function containsRefusal(output: unknown[]): boolean {
       return true;
     }
 
-    return isUnknownArray(item.content) && item.content.some((part) => isRecord(part) && part.type === 'refusal');
+    return (
+      isUnknownArray(item.content) &&
+      item.content.some((part) => {
+        return isRecord(part) && part.type === 'refusal';
+      })
+    );
   });
 }
 
@@ -189,9 +194,9 @@ export function extractGitHubOidcClaimDiagnostics(token: string): GitHubOidcClai
     const parts = token.split('.');
     if (
       parts.length !== 3 ||
-      parts.some(
-        (part) => !JWT_PART_PATTERN.test(part) || Buffer.from(part, 'base64url').toString('base64url') !== part,
-      )
+      parts.some((part) => {
+        return !JWT_PART_PATTERN.test(part) || Buffer.from(part, 'base64url').toString('base64url') !== part;
+      })
     ) {
       throw new Error('GitHub OIDC token is malformed');
     }
@@ -273,7 +278,11 @@ export async function generateNotes(
   identity: WorkloadIdentityInputs,
   dependencies: OpenAIDependencies = {},
 ): Promise<GeneratedNotes> {
-  const getIDToken = dependencies.getIDToken ?? ((audience: string) => core.getIDToken(audience));
+  const getIDToken =
+    dependencies.getIDToken ??
+    ((audience: string) => {
+      return core.getIDToken(audience);
+    });
   const reportDiagnostic = dependencies.reportDiagnostic ?? defaultDiagnosticReporter;
   let pendingFailure: PendingFailure = {
     category: 'model-generation',
@@ -288,7 +297,9 @@ export async function generateNotes(
       const client = new OpenAI(options);
       return {
         responses: {
-          create: (request) => client.responses.create(request as Parameters<typeof client.responses.create>[0]),
+          create: (request) => {
+            return client.responses.create(request as Parameters<typeof client.responses.create>[0]);
+          },
         },
       };
     });
