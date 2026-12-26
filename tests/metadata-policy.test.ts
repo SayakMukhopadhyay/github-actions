@@ -142,6 +142,7 @@ void test('image build metadata derives publication annotations from an identica
     return step.id === 'prepare';
   });
 
+  assert.equal(metadata.inputs?.['working-directory']?.default, '.');
   for (const input of ['build-contexts', 'build-args', 'cache-from', 'cache-to']) {
     assert.equal(metadata.inputs?.[input]?.required, false, `${input} is optional`);
     assert.equal(metadata.inputs?.[input]?.default, '', `${input} has an empty default`);
@@ -152,9 +153,14 @@ void test('image build metadata derives publication annotations from an identica
     return typeof step.uses === 'string' && step.uses.startsWith('docker/build-push-action@');
   });
   assert.equal(buildSteps.length, 3);
+  assert.equal(prepare?.env?.INPUT_WORKING_DIRECTORY, '${{ inputs.working-directory }}');
+  assert.equal(buildSteps[0]?.with?.context, '${{ inputs.working-directory }}');
+  assert.equal(buildSteps[0]?.with?.file, '${{ steps.prepare.outputs.containerfile }}');
+  assert.equal(buildSteps[0]?.with?.['build-contexts'], '${{ inputs.build-contexts }}');
   const sharedBuildInputs = [
     'builder',
     'context',
+    'file',
     'build-contexts',
     'build-args',
     'cache-from',

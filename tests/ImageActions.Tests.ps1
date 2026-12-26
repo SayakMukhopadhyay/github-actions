@@ -21,6 +21,8 @@ Describe 'Image action preparation' {
             'INPUT_PUSH'
             'INPUT_USERNAME'
             'INPUT_PASSWORD'
+            'INPUT_WORKING_DIRECTORY'
+            'GITHUB_WORKSPACE'
             'SOURCE_REPOSITORY'
             'SOURCE_REVISION'
             'SOURCE_URL'
@@ -40,6 +42,8 @@ Describe 'Image action preparation' {
         }
 
         $env:GITHUB_OUTPUT = Join-Path $TestDrive 'output'
+        $env:GITHUB_WORKSPACE = $TestDrive
+        $env:INPUT_WORKING_DIRECTORY = '.'
         Remove-Item -LiteralPath $env:GITHUB_OUTPUT -ErrorAction SilentlyContinue
         $env:SOURCE_REPOSITORY = 'Owner/Repository'
         $env:SOURCE_REVISION = '0123456789abcdef0123456789abcdef01234567'
@@ -84,6 +88,45 @@ Describe 'Image action preparation' {
             Should -Be (($second | Select-String -Pattern 'inspection-reference=([^\r\n]+)').Matches.Groups[1].Value)
         ($first | Select-String -Pattern 'org.opencontainers.image.created=([^\r\n]+)').Matches.Count |
             Should -Be 1
+    }
+
+    Context 'Containerfile discovery' {
+        BeforeAll {
+            $checkout = Join-Path $TestDrive 'checkout'
+            New-Item -ItemType Directory -Path (Join-Path $checkout 'apps/service'), (Join-Path $checkout 'legacy/nested') -Force | Out-Null
+            foreach ($file in 'Containerfile', 'Dockerfile', 'apps/service/Containerfile', 'legacy/Dockerfile', 'legacy/nested/Containerfile') {
+                Set-Content -LiteralPath (Join-Path $checkout $file) -Value 'FROM scratch'
+            }
+        }
+
+        BeforeEach {
+            $env:INPUT_TAG = 'build-abcdef'
+            $env:INPUT_VERSION = '0.0.1'
+            $env:INPUT_PUSH = 'false'
+            $env:GITHUB_WORKSPACE = $checkout
+        }
+
+        It 'prefers Containerfile when both files exist at the checkout root' {
+            Initialize-ImageBuild
+
+            Get-Content $env:GITHUB_OUTPUT | Should -Contain "containerfile=$(Join-Path $checkout './Containerfile')"
+        }
+
+        It 'uses the Containerfile in the application directory' {
+            $env:INPUT_WORKING_DIRECTORY = 'apps/service'
+
+            Initialize-ImageBuild
+
+            Get-Content $env:GITHUB_OUTPUT | Should -Contain "containerfile=$(Join-Path $checkout 'apps/service/Containerfile')"
+        }
+
+        It 'leaves Dockerfile discovery to Buildx when only parent and child directories have a Containerfile' {
+            $env:INPUT_WORKING_DIRECTORY = 'legacy'
+
+            Initialize-ImageBuild
+
+            Get-Content $env:GITHUB_OUTPUT | Should -Contain 'containerfile='
+        }
     }
 
     It 'converts only allowlisted OCI labels with the correct annotation scope' {

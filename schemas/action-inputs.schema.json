@@ -470,7 +470,7 @@
                           },
                           "working-directory": {
                             "type": ["string", "number", "boolean"],
-                            "description": "Docker build context relative to the checkout",
+                            "description": "Application directory relative to the checkout. This is the main build context. Its Containerfile takes precedence over Dockerfile.",
                             "default": "."
                           },
                           "auth-token": {

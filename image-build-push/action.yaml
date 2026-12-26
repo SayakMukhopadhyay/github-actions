@@ -32,7 +32,7 @@ inputs:
     required: false
     default: ''
   working-directory:
-    description: Docker build context relative to the checkout
+    description: Application directory relative to the checkout. This is the main build context. Its Containerfile takes precedence over Dockerfile.
     required: false
     default: .
   auth-token:
@@ -82,6 +82,7 @@ runs:
         INPUT_PUSH: ${{ inputs.push }}
         INPUT_USERNAME: ${{ inputs.username }}
         INPUT_PASSWORD: ${{ inputs.password }}
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
         SOURCE_REPOSITORY: ${{ github.repository }}
         SOURCE_REVISION: ${{ github.sha }}
         SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
@@ -115,6 +116,7 @@ runs:
       with:
         builder: ${{ steps.buildx.outputs.name }}
         context: ${{ inputs.working-directory }}
+        file: ${{ steps.prepare.outputs.containerfile }}
         build-contexts: ${{ inputs.build-contexts }}
         build-args: ${{ inputs.build-args }}
         cache-from: ${{ inputs.cache-from }}
@@ -130,6 +132,7 @@ runs:
       with:
         builder: ${{ steps.buildx.outputs.name }}
         context: ${{ inputs.working-directory }}
+        file: ${{ steps.prepare.outputs.containerfile }}
         build-contexts: ${{ inputs.build-contexts }}
         build-args: ${{ inputs.build-args }}
         cache-from: ${{ inputs.cache-from }}
@@ -155,6 +158,7 @@ runs:
       with:
         builder: ${{ steps.buildx.outputs.name }}
         context: ${{ inputs.working-directory }}
+        file: ${{ steps.prepare.outputs.containerfile }}
         build-contexts: ${{ inputs.build-contexts }}
         build-args: ${{ inputs.build-args }}
         cache-from: ${{ inputs.cache-from }}

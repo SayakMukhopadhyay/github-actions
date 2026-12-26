@@ -24,6 +24,12 @@ function Initialize-ImageBuild {
         -ImageRepository $env:INPUT_IMAGE_REPOSITORY `
         -SourceRepository $env:SOURCE_REPOSITORY
 
+    # An empty file input leaves Dockerfile discovery to Buildx.
+    $containerfile = Join-Path $env:GITHUB_WORKSPACE $env:INPUT_WORKING_DIRECTORY 'Containerfile'
+    if (-not (Test-Path -LiteralPath $containerfile -PathType Leaf)) {
+        $containerfile = ''
+    }
+
     $created = [DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
     $labels = @(
         "org.opencontainers.image.created=$created"
@@ -42,6 +48,7 @@ function Initialize-ImageBuild {
     ).ToLowerInvariant().Substring(0, 24)
 
     Write-GitHubOutput 'image-reference' $imageReference
+    Write-GitHubOutput 'containerfile' $containerfile
     Write-GitHubOutput 'inspection-reference' "image-build-push-inspection:$temporaryHash"
     Write-GitHubOutput 'labels' $labels
 }

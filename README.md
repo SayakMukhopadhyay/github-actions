@@ -193,9 +193,24 @@ Output `username` is the ACR token username `00000000-0000-0000-0000-00000000000
 
 Outputs are the single normalized `image-reference` and the Buildx `image-digest`. When `push: 'false'`, the build still runs and `image-digest` is empty. Build arguments are not secrets: use `auth-token` for the supported BuildKit secret and never put credentials in `build-args`.
 
-For a missing published reference, the action performs two runner-native builds with the same Buildx builder and identical default Dockerfile, final stage, context, build contexts, arguments, secret, cache imports, pull, and label inputs. The first build loads an unpublishable throwaway tag with provenance disabled. The action reads the completed image's standard Docker configuration, converts only recognized `org.opencontainers.image.*` labels into OCI annotations, then reuses the builder's internal cache for the final push with provenance enabled; any requested external cache export runs only on the final pass. Package labels are attached to the root index and runnable manifest; `org.opencontainers.image.base.name` and `org.opencontainers.image.base.digest` remain manifest-only. The layout-descriptor-specific `org.opencontainers.image.ref.name` label is not promoted. The final registry image is checked against the complete inspected label snapshot before success, and the local throwaway tag is always removed.
+Set `working-directory` to the application directory relative to the checkout. It defaults to `.` and serves as the main build context. The action looks for a file named exactly `Containerfile` at the root of that context. It takes precedence over `Dockerfile`. If `Containerfile` is absent, Buildx uses its default Dockerfile discovery. The action never searches parent directories or subdirectories for a build file.
 
-The Dockerfile and resolved build result remain authoritative: callers do not pass annotations or repeat Dockerfile labels. Annotation values may contain `=`, but allowlisted values containing line breaks, control/separator characters, or leading/trailing whitespace fail closed because Buildx cannot preserve them as one unambiguous annotation.
+For a monorepo, pass shared dependencies as named `build-contexts`. Local named paths are relative to the checkout. In this example, `service/Containerfile` can use `COPY . /app` for the contents of `service/` and `COPY --from=shared / /shared` for the contents of `libs/shared/`.
+
+```yaml
+- uses: SayakMukhopadhyay/github-actions/image-build-push@v1
+  with:
+    tag: build-${{ github.sha }}
+    version: 0.0.1
+    push: 'false'
+    working-directory: service
+    build-contexts: |
+      shared=libs/shared
+```
+
+For a missing published reference, the action performs two runner-native builds with the same Buildx builder, selected build file, final stage, context, named contexts, arguments, secret, cache imports, pull and labels. The first build loads an unpublishable throwaway tag with provenance disabled. The action reads the completed image's standard Docker configuration, converts only recognized `org.opencontainers.image.*` labels into OCI annotations, then reuses the builder's internal cache for the final push with provenance enabled. Any requested external cache export runs only on the final pass. Package labels are attached to the root index and runnable manifest. `org.opencontainers.image.base.name` and `org.opencontainers.image.base.digest` remain manifest-only. The layout-descriptor-specific `org.opencontainers.image.ref.name` label is not promoted. The final registry image is checked against the complete inspected label snapshot before success, and the local throwaway tag is always removed.
+
+The action reads labels from the completed image. Callers do not pass annotations or repeat labels. Annotation values may contain `=`, but allowlisted values containing line breaks, control/separator characters, or leading/trailing whitespace fail closed because Buildx cannot preserve them as one unambiguous annotation.
 
 Callers can independently select any Buildx-supported external cache backend. For example, two source-only builds can share content-addressed layers through GitHub Actions cache without sharing generated files or workflow artifacts:
 
